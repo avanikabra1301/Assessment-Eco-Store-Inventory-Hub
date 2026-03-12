@@ -1,168 +1,146 @@
 # 🌿 Eco-Store Inventory Hub
 
-> A full-stack inventory management system for eco-friendly retail stores — built with the MERN stack, TypeScript, and Docker.
+A full-stack inventory management system for eco-friendly retail stores, built with the MERN stack, TypeScript, and Docker.
 
 ---
 
-## 📋 Project Description
+## Problem Statement
 
-**Eco-Store Inventory Hub** is a production-ready web application designed to help eco-conscious retail businesses manage their product inventory efficiently. It provides a clean dashboard to monitor stock levels, identify low-stock products, and classify items by their eco-friendly rating.
+Eco-store managers tracking hundreds of products across multiple categories face three recurring challenges:
 
----
+- No centralised view of current stock levels
+- No quick way to identify critically low stock
+- No visibility into which eco-rated products need restocking first
 
-## 🔍 Problem Statement
-
-Eco-store owners managing hundreds of products across multiple categories struggle to:
-- Track product stock levels in real time
-- Identify which products are running critically low
-- Understand which eco-rated products need restocking first
-
-This application solves those problems with a dedicated inventory dashboard featuring live search, visual low-stock alerts, and an aggregated eco-rating report — all accessible through a responsive, minimal UI.
+This application addresses all three with a focused, minimal dashboard.
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-- 📦 **Full Inventory Management** — Create and view products with SKU, category, stock quantity, and eco rating
-- 🔍 **Live Search** — Filter inventory instantly by product name or SKU as you type
-- 🚨 **Low Stock Alerts** — Rows with fewer than 10 units are automatically highlighted in red
-- 📊 **Eco Rating Aggregation** — MongoDB aggregation pipeline groups low-stock items by eco rating (1–5)
-- 🐳 **Fully Dockerized** — One command spins up MongoDB, backend, and frontend
-- 🌱 **Earth-tone UI** — Minimal, professional design using natural green and beige tones
+- **Inventory Management** — Create and view products with SKU, category, stock quantity, and eco rating
+- **Live Search** — Filter by product name or SKU instantly as you type
+- **Low Stock Alerts** — Any row with fewer than 10 units is highlighted red automatically
+- **Eco Rating Aggregation** — MongoDB pipeline groups low-stock items by eco rating (1–5)
+- **Fully Dockerized** — One command starts MongoDB, backend, and frontend together
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React 19, TypeScript, Vite |
 | Backend | Node.js, Express 5, TypeScript |
-| Database | MongoDB (via Mongoose) |
-| Styling | Vanilla CSS, Times New Roman typography |
+| Database | MongoDB, Mongoose |
+| Styling | Vanilla CSS (earth-tone design system) |
 | DevOps | Docker, Docker Compose, Nginx |
 
 ---
 
-## 🏗️ Backend Architecture
+## Design Decisions
 
-```
-backend/
-├── src/
-│   ├── models/
-│   │   └── Product.ts          # Mongoose schema & TypeScript interface
-│   ├── controllers/
-│   │   └── inventoryController.ts  # Business logic for all endpoints
-│   ├── routes/
-│   │   └── inventoryRoutes.ts  # Express router
-│   └── server.ts               # App entry point, DB connection
-├── Dockerfile                  # Multi-stage Docker build
-├── tsconfig.json
-└── package.json
-```
-
-**Architecture pattern:** MVC — Models, Controllers, Routes are cleanly separated for maintainability and testability.
+| Decision | Rationale |
+|----------|-----------|
+| MVC separation (models / controllers / routes) | Keeps business logic isolated and testable |
+| MongoDB aggregation pipeline for low-stock | Efficient server-side grouping — avoids client-side computation |
+| Multi-stage Docker build for frontend | Keeps the production image minimal (`nginx:alpine` only) |
+| MongoDB healthcheck in Compose | Prevents backend startup failures due to DB not being ready |
+| Nginx SPA config (`try_files`) | Prevents 404 errors on page refresh in production |
 
 ---
 
-## 📡 API Endpoints
+## Backend Architecture
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/` | Health check — confirms API is running |
-| `POST` | `/api/inventory` | Create a new product |
-| `GET` | `/api/inventory` | Retrieve all products |
-| `GET` | `/api/inventory/low-stock` | Aggregated low-stock report |
-
-### Low Stock Response Shape
-```json
-{
-  "lowStockProducts": [
-    { "sku": "ECO-001", "name": "Bamboo Brush", "stockQuantity": 5, "ecoRating": 5, "category": "Home" }
-  ],
-  "ecoRatingCounts": [
-    { "_id": 4, "count": 2 },
-    { "_id": 5, "count": 1 }
-  ]
-}
+```
+backend/src/
+├── models/
+│   └── Product.ts             # Mongoose schema + TypeScript interface
+├── controllers/
+│   └── inventoryController.ts # All business logic
+├── routes/
+│   └── inventoryRoutes.ts     # Express router
+└── server.ts                  # Entry point + DB connection
 ```
 
 ### Product Schema
+
 | Field | Type | Constraints |
 |-------|------|-------------|
 | `sku` | String | Required, Unique |
 | `name` | String | Required |
 | `stockQuantity` | Number | Default: 0 |
 | `ecoRating` | Number | Min: 1, Max: 5 |
-| `category` | Enum | `"Home"` \| `"Apparel"` \| `"Beauty"` |
+| `category` | Enum | `Home` · `Apparel` · `Beauty` |
 
 ---
 
-## 🖥️ Frontend Features
+## API Endpoints
 
-```
-frontend/
-├── src/
-│   ├── api/inventory.ts          # Axios API client
-│   ├── components/
-│   │   └── ProductForm.tsx       # Add product form
-│   ├── types/index.ts            # Shared TypeScript interfaces
-│   ├── App.tsx                   # Main dashboard
-│   └── index.css                 # Earth-tone design system
-```
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/` | Health check |
+| `POST` | `/api/inventory` | Create a product |
+| `GET` | `/api/inventory` | Get all products |
+| `GET` | `/api/inventory/low-stock` | Aggregated low-stock report |
 
-**UI Highlights:**
-- **Typography:** Times New Roman for a clean editorial feel
-- **Color palette:** `#f4f1ea` (background) · `#5c6f57` (primary green) · `#a3b18a` (accent)
-- **Low stock row:** Full row highlighted red when `stockQuantity < 10`
-- **Eco Rating badges:** Color-coded from light to deep green (1–5)
-- **Responsive grid:** Single column on mobile, sidebar layout on desktop
+**Low-stock response shape:**
+```json
+{
+  "lowStockProducts": [ { "sku": "ECO-001", "stockQuantity": 4, "ecoRating": 5 } ],
+  "ecoRatingCounts":  [ { "_id": 5, "count": 1 } ]
+}
+```
 
 ---
 
-## 🐳 Docker Setup
+## Frontend Features
 
-### Services
-| Service | Image | Port |
-|---------|-------|------|
-| `mongodb` | `mongo:latest` | `27017` |
-| `backend` | Custom (Node 20 Alpine) | `5000` |
-| `frontend` | Custom (Nginx Alpine) | `80` |
-
-### Frontend Dockerfile — Multi-Stage
 ```
-Stage 1 (build):  node:20-alpine  → npm ci + vite build
-Stage 2 (serve):  nginx:alpine    → serve /dist with SPA routing
+frontend/src/
+├── api/inventory.ts           # Axios API client
+├── components/ProductForm.tsx # Add product form
+├── types/index.ts             # Shared TypeScript interfaces
+├── App.tsx                    # Main dashboard
+└── index.css                  # Design system (CSS variables)
 ```
 
-The backend waits for MongoDB to pass its healthcheck before starting — eliminating the common startup race condition.
+| Feature | Implementation |
+|---------|---------------|
+| Typography | Times New Roman throughout |
+| Colour palette | `#f4f1ea` bg · `#5c6f57` primary · `#a3b18a` accent |
+| Live search | `useMemo` filters on every keystroke by SKU and name |
+| Low-stock highlight | `.low-stock` CSS class applied when `stockQuantity < 10` |
+| Responsive layout | CSS grid — single column mobile, `3fr 1fr` on ≥ 768px |
 
 ---
 
-## 📁 Project Structure
+## Docker Setup
+
+| Service | Base Image | Port |
+|---------|-----------|------|
+| `mongodb` | `mongo:latest` | 27017 |
+| `backend` | `node:20-alpine` | 5000 |
+| `frontend` | `nginx:alpine` | 80 |
+
+Frontend Dockerfile uses two stages:
+1. **Build:** `node:20-alpine` — installs dependencies, runs `vite build`
+2. **Serve:** `nginx:alpine` — serves the `/dist` folder with SPA routing
+
+---
+
+## Project Structure
 
 ```
 eco-store-inventory/
 ├── backend/
-│   ├── src/
-│   │   ├── controllers/inventoryController.ts
-│   │   ├── models/Product.ts
-│   │   ├── routes/inventoryRoutes.ts
-│   │   └── server.ts
-│   ├── .env.example
+│   ├── src/controllers · models · routes · server.ts
 │   ├── Dockerfile
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/
-│   ├── src/
-│   │   ├── api/inventory.ts
-│   │   ├── components/ProductForm.tsx
-│   │   ├── types/index.ts
-│   │   ├── App.tsx
-│   │   └── index.css
-│   ├── Dockerfile
-│   ├── nginx.conf
 │   └── package.json
+├── frontend/
+│   ├── src/api · components · types · App.tsx · index.css
+│   ├── Dockerfile
+│   └── nginx.conf
 ├── docker-compose.yml
 ├── .gitignore
 └── README.md
@@ -170,68 +148,60 @@ eco-store-inventory/
 
 ---
 
-## 🚀 How to Run
+## How to Run
 
-### Option A — Docker (Recommended, Full Stack)
+### Docker (Recommended)
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
+git clone <repo-url>
 cd eco-store-inventory
-
-# Start all services (MongoDB + Backend + Frontend)
 docker-compose up --build
-
-# Access the app
-# Frontend  →  http://localhost
-# Backend   →  http://localhost:5000
-# API       →  http://localhost:5000/api/inventory
 ```
 
-> MongoDB data is persisted in a Docker volume (`mongo-data`). All containers restart automatically on failure.
+| URL | Service |
+|-----|---------|
+| http://localhost | Frontend |
+| http://localhost:5000 | Backend API |
+| http://localhost:5000/api/inventory | Inventory endpoint |
 
----
-
-### Option B — Local Development
-
-**Prerequisites:** Node.js 18+, MongoDB running locally
+### Local Development
 
 ```bash
-# 1. Backend
-cd backend
-cp .env.example .env        # Add your local MongoDB URI
-npm install
-npm run dev                 # Starts on http://localhost:5000
+# Backend
+cd backend && cp .env.example .env && npm install && npm run dev
 
-# 2. Frontend (new terminal)
-cd frontend
-npm install
-npm run dev                 # Starts on http://localhost:5173
+# Frontend (new terminal)
+cd frontend && npm install && npm run dev   # → http://localhost:5173
 ```
 
-**Environment Variables (`backend/.env`)**
-```env
+**`.env` variables:**
+```
 PORT=5000
 MONGO_URI=mongodb://localhost:27017/eco-store
 ```
 
 ---
 
-## 📸 Screenshots
+## Performance & Scalability
 
-| Dashboard | Low Stock Alert |
-|-----------|----------------|
-| *(Add screenshot here)* | *(Add screenshot here)* |
-
----
-
-## 👤 Author
-
-**Avnik**
-- Stack: MERN + TypeScript + Docker
-- Assessment: Eco-Store Inventory Hub
-- Date: March 2026
+- **Server-side aggregation** — low-stock grouping runs entirely in MongoDB, not in Node.js
+- **Mongoose indexes** — `sku` is indexed (unique constraint) for O(1) lookups
+- **Production build** — Vite tree-shakes and minifies to ~239 KB JS (78 KB gzipped)
+- **Docker volumes** — MongoDB data persists across container restarts
+- **Stateless backend** — the Express API holds no session state, making horizontal scaling straightforward
 
 ---
 
-> Built with clean architecture, TypeScript safety, and Docker-first deployment practices.
+## Future Improvements
+
+- [ ] JWT authentication and role-based access
+- [ ] Pagination for large inventories
+- [ ] Stock update / delete endpoints
+- [ ] Email or webhook alerts when stock drops below threshold
+- [ ] Unit and integration tests (Jest + Supertest)
+
+---
+
+## Author
+
+**Avnik** · MERN Stack Assessment · March 2026
